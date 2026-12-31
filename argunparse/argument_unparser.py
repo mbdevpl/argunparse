@@ -22,7 +22,8 @@ class ArgumentUnparser:
     # pylint: disable = too-many-arguments, too-many-positional-arguments
     def __init__(
             self, short_opt: str = '-', long_opt: str = '--', opt_value: str = '=',
-            begin_delim: str = '"', end_delim: str = '"') -> None:
+            begin_delim: str = '"', end_delim: str = '"', *,
+            repeat_options: t.AbstractSet[str] = frozenset()) -> None:
         assert isinstance(short_opt, str)
         assert isinstance(long_opt, str)
         assert isinstance(opt_value, str)
@@ -34,6 +35,7 @@ class ArgumentUnparser:
         self._opt_value = opt_value
         self._begin_delim = begin_delim
         self._end_delim = end_delim
+        self._repeat_options = frozenset(repeat_options)
 
     def unparse_arg(self, arg: t.Any) -> str:  # pylint: disable = no-self-use
         """Convert an object into a string that can be used as a command-line argument."""
@@ -61,6 +63,11 @@ class ArgumentUnparser:
 
     def unparse_option_to_list(self, key: str, value: t.Any) -> list[str]:
         """Convert a key-value pair into a short list to be used as a command-line option."""
+        if key in self._repeat_options and isinstance(value, list):
+            return [arg for item in value for arg in self._unparse_single_option(key, item)]
+        return self._unparse_single_option(key, value)
+
+    def _unparse_single_option(self, key: str, value: t.Any) -> list[str]:
         if option_should_be_skipped(value):
             return []
         unparsed_key = f'{self._long_opt if len(key) > 1 else self._short_opt}{key}'
