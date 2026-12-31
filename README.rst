@@ -71,7 +71,17 @@ Special option values are:
 *   :python:`True` -- option will be treated as a flag;
 *   :python:`False` and :python:`None` -- option will be ignored.
 
-All other values will be converted to strings using :python:`str()`.
+All other values are converted to strings using :python:`str()` by default.
+
+For options parsed with :python:`action='append'`, pass their names without
+prefixes in :python:`repeat_options`. Each list item is handled like a single
+option value, in order. An empty list produces no arguments.
+
+.. code:: python
+
+    unparser = argunparse.ArgumentUnparser(repeat_options={'foo'})
+    print(unparser.unparse_to_list(foo=['one', 'two']))
+    # ['--foo=one', '--foo=two']
 
 For more examples see `<examples.ipynb>`_ notebook.
 

@@ -1,8 +1,10 @@
 
 """Tests for ArgumentUnparser class."""
 
+import argparse
 import itertools
 import logging
+import shlex
 import unittest
 
 from argunparse.argument_unparser import ArgumentUnparser
@@ -28,6 +30,25 @@ class Tests(unittest.TestCase):
                 self.assertListEqual([reference], list_result)
                 result = unparser.unparse_option(key, value)
                 self.assertEqual(reference, result)
+
+    def test_repeat_options(self):
+        parser = argparse.ArgumentParser()
+        parser.add_argument('--foo', action='append')
+        parsed = parser.parse_args(['--foo', 'one', '--foo', 'two', '--foo', 'one'])
+        unparser = ArgumentUnparser(repeat_options={'foo'})
+        argv = unparser.unparse_to_list(**vars(parsed))
+        self.assertEqual(argv, ['--foo=one', '--foo=two', '--foo=one'])
+        self.assertEqual(parser.parse_args(argv), parsed)
+        self.assertEqual(unparser.unparse_option('foo', []), '')
+        self.assertEqual(unparser.unparse(foo='single'), '--foo=single')
+        self.assertEqual(unparser.unparse(other=[1]), '--other=[1]')
+        self.assertEqual(ArgumentUnparser().unparse(foo=[1]), '--foo=[1]')
+
+    def test_repeat_options_space(self):
+        unparser = ArgumentUnparser(opt_value=' ', repeat_options={'x'})
+        self.assertEqual(unparser.unparse_option_to_list('x', [0, 1]), ['-x', '0', '-x', '1'])
+        args = unparser.unparse(x=['a b', 'c'], verbose=True, skip=False)
+        self.assertEqual(shlex.split(args), ['-x', 'a b', '-x', 'c', '--verbose'])
 
     def test_option_skipped(self):
         unparser = ArgumentUnparser()
